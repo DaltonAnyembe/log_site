@@ -5,6 +5,7 @@
  */
 
 import {
+  DEFAULT_PAGE_SIZE,
   clampPage,
   filterProducts,
   matchesQuery,
@@ -74,6 +75,8 @@ function testSearch() {
 
 function testPagination() {
   const items = Array.from({ length: 14 }, (_, index) => ({ id: index + 1 }));
+  equal('fallback page size is 15 products', DEFAULT_PAGE_SIZE, 15);
+  equal('a missing page size falls back to the catalogue default', paginate(items, 1, undefined).pageSize, 15);
   equal('14 items at 6 per page gives 3 pages', totalPages(items.length, 6), 3);
 
   const seen = new Set();
@@ -248,6 +251,15 @@ async function testData() {
     Number.isInteger(site.productsPerPage) && site.productsPerPage > 0,
     String(site.productsPerPage)
   );
+  equal('products page shows 15 products per page', site.productsPerPage, 15);
+
+  // Paging the whole catalogue must cover every product exactly once.
+  const cataloguePages = totalPages(products.length, site.productsPerPage);
+  const pagedIds = new Set();
+  for (let page = 1; page <= cataloguePages; page += 1) {
+    paginate(products, page, site.productsPerPage).items.forEach((product) => pagedIds.add(product.id));
+  }
+  equal('paging the catalogue never drops or repeats a product', pagedIds.size, products.length);
 
   const addressOf = (kind) => site.payments?.methods?.[kind]?.address ?? '';
   check(

@@ -306,6 +306,7 @@ export const FALLBACK_SITE = {
   name: 'Sample Supply Co.',
   currency: 'USD',
   locale: 'en-US',
-  productsPerPage: 6,
+  // Keep in sync with `productsPerPage` in data/site.json (15 products per page).
+  productsPerPage: 15,
   featuredLimit: 6
 };

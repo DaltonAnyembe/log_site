@@ -4,7 +4,12 @@
  * (see tests/selftest.html).
  */
 
-export const DEFAULT_PAGE_SIZE = 6;
+/**
+ * Fallback page size, used only when `site.productsPerPage` is missing or not a
+ * positive number. It matches `data/site.json` (15) so a broken or absent config
+ * can never silently shrink the catalogue to a handful of cards per page.
+ */
+export const DEFAULT_PAGE_SIZE = 15;
 
 /** Lower-case, strip accents and punctuation so search is forgiving. */
 export function normalize(value) {
