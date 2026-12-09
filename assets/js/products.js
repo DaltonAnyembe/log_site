@@ -10,7 +10,7 @@ import { renderLoadError, renderProductGrid, renderNotice } from './ui.js';
 
 const grid = document.querySelector('[data-product-grid]');
 const summary = document.querySelector('[data-results-summary]');
-const pagination = document.querySelector('[data-pagination]');
+const pagination = document.querySelectorAll('[data-pagination]');
 const searchForm = document.querySelector('[data-catalogue-search]');
 const searchInput = searchForm?.querySelector('[data-search-input]');
 const clearLink = document.querySelector('[data-clear-search]');
@@ -28,11 +28,13 @@ function buildPageUrl(page) {
 }
 
 function renderPagination(result) {
-  if (!pagination) return;
+  if (pagination.length === 0) return;
 
   if (result.totalItems === 0) {
-    pagination.innerHTML = '';
-    pagination.hidden = true;
+    pagination.forEach((element) => {
+      element.innerHTML = '';
+      element.hidden = true;
+    });
     return;
   }
 
@@ -58,13 +60,21 @@ function renderPagination(result) {
     })
     .join('');
 
-  pagination.innerHTML = `
-    <p class="pagination__status">Page ${result.page} of ${result.totalPages}</p>
+  const status = `<p class="pagination__status">Page ${result.page} of ${result.totalPages}</p>`;
+  const controls = `
     <div class="pagination__controls">
       ${previous}
       <span class="pagination__pages">${numbers}</span>
       ${next}
     </div>`;
+
+  pagination.forEach((element) => {
+    element.hidden = false;
+    // The copy above the grid relies on the results summary for the counts.
+    element.innerHTML = element.hasAttribute('data-pagination-compact')
+      ? controls
+      : `${status}${controls}`;
+  });
 }
 
 function renderSummary(result) {
@@ -139,4 +149,7 @@ async function init() {
   }
 }
 
-init();
+init().catch((error) => {
+  renderLoadError(grid, error);
+  if (summary) summary.textContent = '';
+});
