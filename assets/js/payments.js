@@ -3,7 +3,7 @@
  * (BIP21 for Bitcoin, EIP-681 for ERC-20 USDT) and order references.
  *
  * DOM-free so the rules can be tested in isolation (see tests/selftest.js).
- * Addresses and rates live in data/site.json under "payments"; the defaults
+ * Addresses and rates live in the "site.payments" block of data.ts; the defaults
  * below are only a fallback when that block is missing or incomplete.
  */
 
@@ -97,7 +97,7 @@ export function isEvmAddress(value) {
 }
 
 /**
- * Merge the editable "payments" block from data/site.json over the defaults.
+ * Merge the editable "payments" block from data.ts over the defaults.
  * Unknown method ids are kept so extra wallets only need a JSON entry.
  */
 export function paymentConfig(raw) {

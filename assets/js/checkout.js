@@ -7,7 +7,7 @@
  * manually against the reference shown in the dialog.
  */
 
-import { escapeHtml, formatPrice } from './ui.js';
+import { escapeHtml, formatPrice, productImage } from './ui.js';
 import {
   explorerAddressUrl,
   methodQuote,
@@ -90,7 +90,7 @@ export function checkoutMarkup({
     <div class="checkout__summary">
       ${
         product.image
-          ? `<img class="checkout__thumb" src="${escapeHtml(product.image)}" alt="" width="78" height="59" loading="lazy" decoding="async">`
+          ? productImage(product, { className: 'checkout__thumb', width: 78, height: 59 })
           : ''
       }
       <div>

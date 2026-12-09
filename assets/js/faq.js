@@ -1,5 +1,5 @@
 /**
- * FAQ page: expandable questions rendered from data/faqs.json, grouped by the
+ * FAQ page: expandable questions rendered from data.ts, grouped by the
  * optional "category" field. Uses native <details> so no animation or extra
  * JavaScript is needed for the expand/collapse behaviour.
  */
@@ -71,7 +71,7 @@ async function init() {
     if (faqs.length === 0) {
       renderNotice(list, {
         title: 'No questions yet',
-        message: 'Add entries to data/faqs.json and they will appear on this page.'
+        message: 'Add questions to the "faqs" array in data.ts and they will appear on this page.'
       });
       return;
     }

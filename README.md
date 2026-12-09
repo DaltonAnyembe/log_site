@@ -1,7 +1,7 @@
-# JSON-driven product catalogue (static, dependency-free)
+# Data-driven product catalogue (static, dependency-free)
 
 A small storefront built with plain HTML, CSS and ES modules. There is no build step, no framework,
-no database and no server-side code — every page reads its content from the JSON files in `data/`.
+no database and no server-side code — every page reads its content from a single `data.ts` file.
 
 Checkout is a client-side hand-off to a crypto wallet: `product.html` has a **Buy now** button that
 opens a dialog with a Bitcoin (BIP21) and/or USDT (EIP-681) payment request, the receiving address,
@@ -10,7 +10,7 @@ a copy button and an order reference. Payments are confirmed manually — see
 
 ## Run it
 
-Because the site loads its content with `fetch` from `data/*.json` and uses ES modules, it has to be
+Because the site loads its content with `fetch` from `data.ts` and uses ES modules, it has to be
 served over HTTP — opening `index.html` straight from disk (`file://`) leaves every page stuck on
 "Loading…" because browsers block both in that mode.
 
@@ -34,7 +34,7 @@ Then open <http://localhost:8000/>.
 | `index.html` | Hero, featured products (`site.featuredLimit`), quick links |
 | `products.html` | Full catalogue, search (`?q=`) and pagination (`?page=`) |
 | `product.html` | Single product from `?id=`, with specs, availability and the crypto **Buy now** checkout |
-| `faq.html` | FAQs grouped by category from `data/faqs.json` |
+| `faq.html` | FAQs grouped by category from `data.ts` |
 | `reviews.html` | Review summary, star ratings and sample-review notice |
 | `contact.html` | Client-side validated contact form and store details |
 | `tests/selftest.html` | In-browser test suite for search, pagination, validation, data and the payment helpers |
@@ -46,24 +46,51 @@ catalogue page, so the header keeps its full width for navigation.
 
 ## Content
 
-Everything visible comes from `data/`:
+All editable content lives in a single drop-in file, `data.ts`. Put it next to `index.html` (or in
+`data/`); it is fetched on every page load, parsed once and cached. It can be plain JSON, a
+JavaScript module (`export default { … }` or named exports such as `export const products = […]`),
+or **real TypeScript** — annotations, `export type` / `interface`, generics, enums. TypeScript is
+compiled in the browser by the bundled compiler (`assets/vendor/typescript.js`, loaded on demand
+and cached by the browser), then executed, so the file never has to be renamed or converted.
 
-- `site.json` — brand name, tagline, hero copy, footer blurb and footer copyright
-  line (`footer.legal`), contact details, `productsPerPage` (6), `featuredLimit` (6) and the
-  `payments` block that drives the crypto checkout (see below).
-  The footer is laid out in three blocks: brand + blurb, Payment Methods, and Support
-  links. The Payment Methods entries are plain markup in the `<footer>` of each page —
-  edit them there if your payment options change.
-- `products.json` — 15 sample products. `featured: true` puts a product on the homepage.
-  `availability.status` is one of `in_stock`, `low_stock`, `out_of_stock`, `preorder`.
-- `faqs.json` — question/answer/category entries, grouped automatically.
-- `reviews.json` — author, rating (1–5), title, body, date and optional product.
-  Entries with `"sample": true` trigger the placeholder notice on the reviews page.
-  The headline score and stars are the mean of every `rating`, so the current
-  eight reviews (four 5★ and four 4★) produce a 4.5 average automatically.
+```json
+{
+  "site": { … },        // optional: branding, hero, contact and "payments" (see below)
+  "products": [ … ],    // catalogue and prices; "id" is what product.html?id= matches
+  "faqs": [ … ],
+  "reviews": [ … ]      // plus an optional "notice" string for sample reviews
+}
+```
 
-Replace the sample copy and the SVG placeholders in `assets/img/` with real content; no code changes
-are needed as long as the JSON keys stay the same.
+- product — `id` (unique), `name`, `category`, `sku`, `price`, `availability.status` (one of
+  `in_stock`, `low_stock`, `out_of_stock`, `preorder`), `image`, `imageAlt`, `shortDescription`,
+  `description`, `keywords`, `specs`; `featured: true` also puts it on the homepage, up to
+  `featuredLimit` items.
+- faq — `question`, `answer` and an optional `category` (used for grouping).
+- review — `author`, `rating` (1–5), `title`, `body`, `date` (`YYYY-MM-DD`) and optional
+  `location` and `product`. The headline score is the mean of every `rating`; entries with
+  `"sample": true` are labelled as placeholders and switch on `notice`.
+
+Missing keys are simply empty, so every page renders its "nothing here yet" notice until the file
+is there. `data/site.json` is kept as the fallback for branding, contact details and the
+`payments` block: it is used whenever `data.ts` has no `"site"` block, so the crypto checkout
+keeps working either way.
+
+Product pictures go in `assets/img/` and each product points at one:
+`"image": "assets/img/my-product.webp"` (root-relative, so no `../`). A bare slug such as
+`"image": "chase"` is also fine: the renderer tries `assets/img/chase.webp`, `.png`, `.jpg`,
+`.jpeg`, `.svg` in turn, and if none exists it draws a generated placeholder with the product's
+initials instead of a broken image. `favicon.svg` and `cash-app.svg` are still used by the pages
+and the payment footer.
+
+Named exports are folded into the same four sections: `products`, `faqs`, `reviews` and `site` are
+read by name, and if there is no `products` export the first exported array of objects becomes the
+catalogue. That is how `export const bankLogs: BankLog[] = […]` is picked up, and each entry is
+mapped onto the product fields — `bankName` → name, `country` → category, `price` → price,
+`balance`/`includes` → description, specs and keywords — so nothing from the file is lost.
+Only `.ts` syntax is compiled, not type-checked (the compiler's standard library is not bundled),
+and relative `import` statements inside `data.ts` cannot be resolved from the compiled module —
+keep the file self-contained or use full URLs.
 
 ## Crypto checkout
 
@@ -85,7 +112,10 @@ bitcoin:bc1qv8epx678qzs5e7nr4ftjtypm9vg3zhtwrckjpf?amount=0.00068421
 ethereum:0xdAC17F958D2ee523a2206206994597C13D831ec7@1/transfer?address=0x7E2474834091A0Aa7aCc02a92468BE41A0c5722b&uint256=65000000
 ```
 
-### Configure it in `data/site.json`
+### Configure it in the `site.payments` block
+
+`data.ts` can carry the whole `"site"` object; `data/site.json` is the fallback that ships with the
+site, so editing either place works (the `site` block in `data.ts` wins when it is present).
 
 ```json
 "payments": {
@@ -151,7 +181,9 @@ transaction hash pasted in. To fulfil an order:
 assets/css/styles.css     single stylesheet, CSS custom properties, mobile-first
 assets/js/core.js         normalize/search/filter/paginate/clampPage/pageNumbers
 assets/js/validate.js     email + contact-form validation rules
-assets/js/data.js         fetch + cache helpers for the JSON files
+assets/js/data.js         loader + cache for data.ts (and the data/site.json fallback)
+assets/js/ts-loader.js    runtime TypeScript compilation (loads the vendored compiler once)
+assets/vendor/typescript.js  TypeScript 5.7.3 compiler (Apache-2.0, see the LICENSE file next to it)
 assets/js/payments.js     payment config, address checks, quotes, BIP21/EIP-681 links, references
 assets/js/checkout.js     checkout dialog markup, copying, method switching, mailto hand-off
 assets/js/ui.js           shared card/notice/price/availability renderers
@@ -159,7 +191,8 @@ assets/js/nav.js          header nav toggle, active link, site details, current 
 assets/js/{home,products,product,faq,reviews,contact}.js   one module per page
 assets/js/serve-notice.js file:// guard that explains how to start the local server
 serve.cmd                 Windows launcher for `python -m http.server`
-data/*.json               all editable content
+data.ts                   all editable content: site, products + prices, faqs, reviews
+data/site.json            fallback site block (branding, contact, payments)
 tests/selftest.html|.js   in-browser tests
 ```
 
@@ -167,9 +200,9 @@ tests/selftest.html|.js   in-browser tests
 
 Serve the site and open <http://localhost:8000/tests/selftest.html>. The page prints one row per
 check, writes `data-test-status="pass"` (or `"fail"`) on `<body>` and a summary such as
-"60 passed, 0 failed." It also HEAD-checks every product image, so a missing file fails the run.
-The payment checks cover address validation (including the bech32 checksum), quoting, both wallet
-URI builders, the order reference and the generated checkout markup.
+"59 passed, 0 failed." It also HEAD-checks product images that name an explicit file. The payment
+checks cover address validation (including the bech32 checksum), quoting, both wallet URI builders,
+the order reference and the generated checkout markup.
 
 ## Notes and limitations
 
@@ -177,8 +210,12 @@ URI builders, the order reference and the generated checkout markup.
   handler in `assets/js/contact.js` to your own endpoint to make it live.
 - Search is client-side over name, category, SKU, descriptions and keywords: every whitespace-separated
   token must appear, accents and case are ignored.
-- Pagination sizes come from `site.json`; out-of-range `?page=` values clamp to the last page.
-- Prices are formatted with `Intl.NumberFormat` using the currency in `site.json`.
+- Pagination sizes come from the `site` block; out-of-range `?page=` values clamp to the last page.
+- `data.ts` is compiled on the fly: the compiler is fetched the first time it is needed (~9 MB, cached
+  by the browser afterwards), so the first page load is slower than the rest. Compile errors are shown
+  in place with file, line and the TypeScript error code. When no product is flagged `featured: true`,
+  the homepage shows the first `featuredLimit` entries instead of an empty section.
+- Prices are formatted with `Intl.NumberFormat` using `site.currency`.
 - Crypto checkout is a static hand-off, not a payment processor: the browser quotes the price from
   `payments.methods.*.rateUsd` (no live feed), builds a wallet URI and shows a reference. Nothing is
   stored, no order is created, and payments are matched by hand — see

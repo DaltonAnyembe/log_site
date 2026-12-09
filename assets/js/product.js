@@ -1,10 +1,10 @@
 /**
  * Product details page. The product is selected by ?id= and rendered from
- * data/products.json — no hard-coded product content lives in the HTML.
+ * data.ts — no hard-coded product content lives in the HTML.
  */
 
 import { FALLBACK_SITE, loadProducts, loadSite } from './data.js';
-import { availabilityBadge, escapeHtml, formatPrice, renderLoadError, renderNotice } from './ui.js';
+import { availabilityBadge, escapeHtml, formatPrice, productImage, renderLoadError, renderNotice } from './ui.js';
 import { methodQuote, payableMethods, paymentConfig } from './payments.js';
 import { mountCheckout } from './checkout.js';
 
@@ -25,7 +25,7 @@ function renderNotFound() {
   if (breadcrumbCurrent) breadcrumbCurrent.textContent = 'Not found';
   renderNotice(root, {
     title: 'Product not found',
-    message: 'We could not find a product with that reference. It may have been renamed or removed from data/products.json.',
+    message: 'We could not find a product with that reference. It may have been renamed or removed from data.ts.',
     actionHtml: '<p class="notice__actions"><a class="button" href="products.html">Browse all products</a></p>'
   });
 }
@@ -54,7 +54,7 @@ function renderProduct(product, site) {
   root.innerHTML = `
     <article class="product-detail">
       <figure class="product-detail__media">
-        <img src="${escapeHtml(product.image || '')}" alt="${escapeHtml(product.imageAlt || product.name || '')}" width="600" height="450" decoding="async">
+        ${productImage(product, { lazy: false })}
       </figure>
       <div class="product-detail__info">
         ${product.category ? `<p class="eyebrow">${escapeHtml(product.category)}</p>` : ''}

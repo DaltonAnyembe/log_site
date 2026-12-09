@@ -1,6 +1,7 @@
 /**
- * Homepage: editable hero copy (data/site.json) and the featured product
- * selection (items flagged "featured": true in data/products.json).
+ * Homepage: editable hero copy (the `site` block of data.ts) and the featured
+ * product selection (items flagged "featured": true in data.ts, or the first
+ * entries of the catalogue when nothing is flagged).
  */
 
 import { FALLBACK_SITE, loadProducts, loadSite } from './data.js';
@@ -52,15 +53,17 @@ async function init() {
   }
 
   const limit = Number.parseInt(site.featuredLimit, 10);
-  const featured = productsResult.value
-    .filter((product) => product && product.featured === true)
-    .slice(0, Number.isFinite(limit) && limit > 0 ? limit : 6);
+  const max = Number.isFinite(limit) && limit > 0 ? limit : 6;
+  const flagged = productsResult.value.filter((product) => product && product.featured === true);
+  // A content file that flags nothing still gets a populated homepage: fall back
+  // to the first `featuredLimit` entries instead of an empty section.
+  const featured = (flagged.length > 0 ? flagged : productsResult.value.filter(Boolean)).slice(0, max);
 
   if (featured.length === 0) {
     renderNotice(featuredGrid, {
       title: 'No featured products yet',
       message: siteResult.value?.featured?.emptyText
-        || 'Mark products with "featured": true in data/products.json to show them here.',
+        || 'Mark products with "featured": true in data.ts to show them here.',
       actionHtml: '<p class="notice__actions"><a class="button" href="products.html">Browse all products</a></p>'
     });
     return;

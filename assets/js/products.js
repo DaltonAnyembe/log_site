@@ -90,7 +90,7 @@ function renderEmptyState() {
     title: query ? 'No matching products' : 'No products listed yet',
     message: query
       ? `We could not find anything matching “${query}”. Try a different word, or clear the search to browse the full catalogue.`
-      : 'Add entries to data/products.json and they will appear here automatically.',
+      : 'Add products to the "products" array in data.ts and they will appear here automatically.',
     actionHtml: action
   });
 }

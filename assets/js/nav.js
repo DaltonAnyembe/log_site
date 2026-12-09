@@ -1,6 +1,6 @@
 /**
  * Site-wide chrome: active navigation link, mobile menu, search prefill and
- * editable branding / contact details sourced from data/site.json.
+ * editable branding / contact details sourced from the site block in data.ts.
  */
 
 import { loadSite } from './data.js';

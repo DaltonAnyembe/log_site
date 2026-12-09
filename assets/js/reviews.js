@@ -1,5 +1,5 @@
 /**
- * Reviews page: ratings summary and review cards from data/reviews.json.
+ * Reviews page: ratings summary and review cards from data.ts.
  * Entries with "sample": true are labelled as placeholders in the UI so sample
  * content can never be mistaken for genuine customer feedback.
  */
@@ -121,7 +121,7 @@ async function init() {
   if (sorted.length === 0) {
     renderNotice(list, {
       title: 'No reviews yet',
-      message: 'Add entries to data/reviews.json and they will appear on this page.'
+      message: 'Add entries to the "reviews" array in data.ts and they will appear on this page.'
     });
     return;
   }
