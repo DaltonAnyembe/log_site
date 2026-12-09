@@ -5,7 +5,7 @@
     "description": "A neutral demo storefront. Product data lives in data.ts and is easy to replace.",
     "currency": "USD",
     "locale": "en-US",
-    "productsPerPage": 6,
+    "productsPerPage": 15,
     "featuredLimit": 6,
     "hero": {
       "eyebrow": "Placeholder storefront",
